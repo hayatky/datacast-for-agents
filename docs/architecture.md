@@ -1,6 +1,25 @@
 # データ放送を JSON に変換する仕組み
 
-`fetch` は実行ごとに 1 つの入力を開き、同じ局で選んだ全トピックに必要なモジュールをまとめて収集する。必要なデータがそろい次第、入力を閉じてから局別のデコーダーで JSON へ変換する。受信状態はプロセス内だけで保持し、次の実行へ持ち越さない。
+`fetch` は同じ局の複数トピックを 1 回の受信で集める。**入力を閉じてから復号する**ため、JSON への変換中にチューナーを占有しない。
+
+![生放送と録画のどちらも TsInput を通り、CarouselCollector がモジュールを組み立てる。局別デコーダーは BinaryTable と局別スキーマを使い、CLI が結果を JSON で出力する。](images/architecture.webp)
+
+**青の実線**はデータの流れ、**灰色の破線**は実行制御を示す。中央の水色の範囲が 1 回の CLI 実行に相当する。生放送と録画のどちらか一方を入力とし、指定した局のデコーダーだけを使う。
+
+CLI は成功時の JSON を標準出力へ、診断ログとエラーを標準エラー出力へ送る。呼び出し側は終了コードを確認してから結果を読み取る。
+
+[設定の決まり方](#設定ファイルとトピックごとのオプション) · [収集と復号](#収集から出力まで) · [破損の検出](#データの破損や誤読を防ぐ仕組み) · [入力の追加](#入力方式を追加する) · [局の追加](#放送局を追加する)
+
+| 処理 | 主な実装 | 役割 |
+| --- | --- | --- |
+| 選択 | [CLI](../src/cli/index.ts) | 局・トピック・引数を検証する |
+| 入力 | [TsInput](../src/input/types.ts) | 生放送と録画を同じ形式のバイト列として渡す |
+| 収集 | [CarouselCollector](../src/arib/carousel.ts) | 繰り返し届くデータから必要なモジュールを組み立てる |
+| 復号 | [局別の処理](../src/stations/) と [スキーマ](../schemas/) | 表の列やコードを解釈する |
+| 制御 | [runExtraction](../src/core/runner.ts) | 収集期限と入力の解放を管理し、結果をまとめる |
+
+<details>
+<summary>クラス間の依存関係と拡張箇所を見る</summary>
 
 ```mermaid
 flowchart LR
@@ -36,42 +55,116 @@ flowchart LR
   run -->|応答| cli
 ```
 
-実線は現行の処理と依存関係、破線は将来の拡張例を示す。Agent Skills は利用者の依頼に応じて CLI の引数を選び、Docker または Node.js で実行するための手順である。放送データの解釈は局ごとに定義したスキーマとデコーダーだけで行い、AI モデルや放送内の BML スクリプト実行には依存しない。
+実線は現行の処理と依存関係、破線は将来の拡張例を示す。
+
+</details>
+
+Agent Skill は利用者の依頼に合わせて引数を選び、Docker または Node.js で CLI を実行する手順を示す。受信状態は次の実行に持ち越さない。復号には AI モデルを使わず、放送内の BML スクリプトも実行しない。
 
 ## 設定ファイルとトピックごとのオプション
 
-`services` と `fetch` は設定読み取り処理（[config.ts](../src/core/config.ts)）を通じて TOML 設定を読み込む。CLI が設定ファイルを作成・更新することはない。
+### ファイルを選ぶ
 
-- **ファイルの探索順**: `--config`、環境変数 `DATACAST_CONFIG`、既定パスの順に 1 つを選ぶ。既定パスは、`XDG_CONFIG_HOME` が絶対パスで設定されている場合は `$XDG_CONFIG_HOME/datacast-for-agents/config.toml`、それ以外は `$HOME/.config/datacast-for-agents/config.toml` である。既定パスにファイルが存在しない場合は空の設定で続行し、明示したパスの読み込みに失敗した場合は終了する。`--no-config` で読み込みを省略できる（`--config` とは併用不可）。
-- **値の優先順位**: CLI 引数 → 環境変数 → 設定ファイル → 組み込みの既定値の順に優先する。接続先 URL は `--mirakurun`、`DATACAST_MIRAKURUN_URL`、`mirakurun.url` の順で解決し、`--priority` は `mirakurun.priority` を上書きする。`--ts` 指定時も設定ファイル自体は読み込むが、接続先と優先度は使わない。
-- **既定地域の適用範囲**: CLI で地域（`--region` または `--postal-code`）を指定しなかった場合に限り、NHK の `weather` と `disaster` へ設定ファイルの既定地域（`defaults.postal_code` または `defaults.region`）を適用する。同時に指定した `news` や `traffic` には適用しない。
-- **全国の気象警報・注意報の取得（`--all-regions`）**: `disaster` を含む実行で `--all-regions` を指定すると、`disaster` の地域絞り込み（`warnings` 対象）だけを解除し、既定地域を渡さない。`weather,disaster --all-regions` のように併用した場合でも、`weather` には `[defaults]` の地域がそのまま適用され、接続先 `mirakurun.url` も有効に働く。`--region` や `--postal-code` との併用は拒否する。
-- **トピック別オプションの一貫性**: 実行制御（[runExtraction](../src/core/runner.ts)）は、各トピックに個別のオプション（`topicOptions`）があればそれを、なければ共通オプション（`options`）を参照する。必要モジュールの選択、収集完了の判定、復号の 3 段階で必ず同じ値を使う。
+`services` と `fetch` は [config.ts](../src/core/config.ts) で TOML を 1 つだけ読み込む。CLI はファイルを作成・更新しない。
+
+| 優先順 | 参照するパス | 読み取れない場合 |
+| --- | --- | --- |
+| 1 | `--config` で明示したパス | エラーで終了 |
+| 2 | 環境変数 `DATACAST_CONFIG` | エラーで終了 |
+| 3 | 既定のパス | ファイルが存在しなければ空の設定で続行 |
+
+`XDG_CONFIG_HOME` が絶対パスなら `$XDG_CONFIG_HOME/datacast-for-agents/config.toml`、それ以外は `$HOME/.config/datacast-for-agents/config.toml` を既定とする。`--no-config` は読み込みを省略し、`--config` との併用は拒否する。
+
+### トピックごとに値を決める
+
+CLI 引数、環境変数、設定ファイル、組み込みの既定値の順に優先する。
+
+| 項目 | 優先する順序 |
+| --- | --- |
+| 接続先 | `--mirakurun` → `DATACAST_MIRAKURUN_URL` → `mirakurun.url` |
+| 受信の優先度 | `--priority` → `mirakurun.priority` |
+| NHK の天気・気象警報の地域 | `--region` または `--postal-code` → `defaults.region` または `defaults.postal_code` |
+
+録画（`--ts`）でも設定ファイルは読み込むが、接続先と優先度は使わない。既定地域は `news` や `traffic` には適用しない。
+
+> [!NOTE]
+> `weather,disaster --all-regions` は **既定地域の天気と全国の気象警報・注意報** を同時に取得する。地域指定を外すのは `disaster` の `warnings` だけで、接続先も変わらない。`--all-regions` は `disaster` を含む場合に使え、`--region` や `--postal-code` とは併用できない。
+
+[実行制御](../src/core/runner.ts)はトピック別の `topicOptions` があればそれを、なければ共通の `options` を使う。必要なモジュールの選択、収集完了の判定、復号の 3 段階で同じ値を参照する。
 
 ## 収集から出力まで
 
-1. **局・トピックの解決と入力の準備**
-   [CLI](../src/cli/index.ts) が[登録済みの局](../src/stations/index.ts)から対象の局とトピックを選び、オプションとサービス ID を検証する。`fetch` は対象局だけを動的インポート（`getStation`）し、`stations` と `services` のみ全局を読み込む（`listStations`）。
-   - **生放送**: 複合 ID（`ネットワーク ID × 100000 + サービス ID`）を使い、`/api/services/{id}/stream?decode=1` へ直接接続する。複合 ID を明示せず HTTP 404 が返った場合だけ、同じ期限内に `/api/services` を照会する。ネットワーク ID とサービス ID が一致する別 ID が 1 件見つかればその ID へ切り替え、該当なしまたは同一 ID の場合は `SERVICE_NOT_FOUND`、複数一致した場合は `AMBIGUOUS_SERVICE` を返す。
-   - **録画**: 指定されたファイルを直接開く。
-   どちらの入力も共通インターフェース（[TsInput](../src/input/types.ts)）を通じて TS のバイト列を収集処理へ渡す。
+### 例：株価指数と為替を 1 回の受信で取得する
 
-2. **カルーセルの選択的な収集**
-   実行制御（[runExtraction](../src/core/runner.ts)）は、各トピックの必須モジュール（`requiredModules`）と任意モジュール（`optionalModules`）を集め、コンポーネントタグとモジュール ID の組で重複を除く。例えば TOKYO MX の `indices,fx` はモジュール 4096 を共有する。カルーセル収集器（[CarouselCollector](../src/arib/carousel.ts)）は対象サービスの PAT・PMT からデータ放送の PID を特定し、収集対象に絞って DSM-CC のブロックからモジュールを組み立てる。
+[受信サーバーの URL](../README.md#docker-で受信する) を環境変数に設定して実行する。
 
-3. **早期終了とタイムアウト**
-   **収集を止める条件は、選択した全トピックの完了判定（`isComplete`）が真になることである。** 必要なモジュールがそろえば、録画の末尾や次の送出周期を待たずに収集を終える。
-   - `--timeout` は入力を開いてから全トピックの収集が完了するまでの共通期限であり、既定値は選択したトピックの `defaultTimeoutMs` の最大値となる。入力の終了処理と復号はこの期限の対象外である。
-   - 必要なモジュールがそろう前に入力が終了した場合は `REQUIRED_MODULES_MISSING`（終了コード 5）、期限を超過した場合は `TIMEOUT`（終了コード 4）を返す。収集処理が返すこれらのエラーでは不足した必須モジュールを `details.missing` に格納する（接続段階でタイムアウトした場合は含まれないことがある）。
+```sh
+docker run --rm -e DATACAST_MIRAKURUN_URL \
+  ghcr.io/hayatky/datacast-for-agents:latest fetch tokyo-mx indices,fx
+```
 
-4. **確実なリソース解放**
-   成功・失敗・中断のいずれの場合でも、収集処理の `finally` でタイマーを解除し、処理を中断して `await input.close()` を呼ぶ。生放送入力（[MirakurunInput](../src/input/mirakurun.ts)）は HTTP ストリームをキャンセルし、受信サーバーがチューナーを解放できるようにする。ほかの利用者によるチューナーの使用状態は制御しない。
+TOKYO MX は株価指数と為替の表を**同じモジュール**に入れて送る。どちらもコンポーネントタグは `0x50`、モジュール ID は `4096`（`0x1000`）だ。このため、片方の取得が終わってからもう一度受信する必要はない。
 
-5. **復号と共通応答の組み立て**
-   各トピックの `decode` がバイナリ表を読み取り、列の意味・単位・欠損値を解釈する。実行制御が取得時刻（`fetchedAt`）、TOT から得た放送時刻（`broadcastTime`）、入力種別、処理時間、重複を除いた使用モジュール一覧（`meta.modulesUsed`）を加え、[共通の応答形式](../src/core/types.ts)へまとめる。
-   - 単一トピック指定では `topic`・`data`・`publishedAt` をトップレベルに置く。
-   - 複数トピック指定では `topics` と `results[トピック名]`（`data`・`publishedAt`）を返す。
-   - いずれか 1 つのトピックでも復号に失敗した場合、部分結果は成功として返さない。[出力と終了コード](../README.md#出力と終了コード)の規約は入力方式によらず共通である。
+![indices と fx が必要とするモジュール 4096 を一度だけ集め、入力を閉じる。株価指数 3 行と為替 2 行をそれぞれ復号し、1 つの JSON にまとめる。](images/shared-module.webp)
+
+| トピック | [モジュール内の表](../schemas/tokyo-mx.json) | 復号する行 | JSON の格納先 |
+| --- | --- | --- | --- |
+| [`indices`](../src/stations/tokyo-mx/indices.ts) | `12seg-shisuu.btb` | 日経平均、TOPIX、日経平均先物 | `results.indices.data.items` |
+| [`fx`](../src/stations/tokyo-mx/fx.ts) | `12seg-kawase.btb` | 米ドル円、ユーロ円 | `results.fx.data.items` |
+
+**オレンジの破線**は、CLI が受信サーバーへの接続を閉じる時点を示す。図の下段はこの CLI によるチューナーの使用状況で、他の利用者が受信を続けている場合もある。
+
+表の中身は入力を閉じた後に検証する。たとえば為替の表が 2 行でなければ、[行数の検証](../src/stations/tokyo-mx/shared.ts)で `INVALID_ROW_COUNT` となる。この場合、株価指数だけを成功として返すこともない。
+
+### 1. 入力を開く
+
+[CLI](../src/cli/index.ts) はオプションとサービス ID を検証する。`fetch` は[登録済みの局](../src/stations/index.ts)から対象局だけを動的に読み込み（`getStation`）、`stations` と `services` は全局を読み込む（`listStations`）。
+
+- **録画**では指定されたファイルを直接開く。
+- **生放送**では複合 ID（`ネットワーク ID × 100000 + サービス ID`）を使い、`/api/services/{id}/stream?decode=1` へ接続する。
+
+<details>
+<summary>HTTP 404 のときにサービスを再検索する条件</summary>
+
+複合 ID を明示していない場合だけ、同じ期限内に `/api/services` でネットワーク ID とサービス ID の組を照合する。
+
+| 一致したサービス | 処理 |
+| --- | --- |
+| 別の ID が 1 件 | その ID に切り替える |
+| 該当なし、または元と同じ ID だけ | `SERVICE_NOT_FOUND` |
+| 複数 | `AMBIGUOUS_SERVICE` |
+
+</details>
+
+### 2. 必要なモジュールを集める
+
+放送では同じデータを周期的に繰り返し送る。この仕組みを **データカルーセル** と呼ぶ。CLI は次の手順で必要なデータだけを集める。
+
+1. [実行制御](../src/core/runner.ts)が全トピックの必須モジュール（`requiredModules`）と任意モジュール（`optionalModules`）を集め、コンポーネントタグとモジュール ID の組で重複を除く。
+2. [CarouselCollector](../src/arib/carousel.ts) が対象サービスの PAT・PMT からデータ放送の PID を特定する。
+3. DSM-CC のブロックから対象モジュールを組み立て、全トピックの `isComplete` が真になったら収集を終える。録画の末尾や次の送出周期は待たない。
+
+### 3. 入力を閉じる
+
+`--timeout` は入力を開いてから全トピックの収集が終わるまでの共通期限である。既定値は各トピックの `defaultTimeoutMs` の最大値で、入力の終了処理と復号は期限に含まない。
+
+| 収集が終わる条件 | 次の処理 |
+| --- | --- |
+| 全トピックのデータがそろった | 入力を閉じて復号へ進む |
+| そろう前に入力が終わった | `REQUIRED_MODULES_MISSING`（終了コード 5） |
+| 期限を超えた | `TIMEOUT`（終了コード 4） |
+
+収集時のエラーには不足した必須モジュールを `details.missing` に含める。接続段階でのタイムアウトでは含まれないことがある。
+
+成功・失敗・中断のいずれの場合でも、収集処理の `finally` でタイマーを解除し、処理を中断して `await input.close()` を呼ぶ。生放送入力（[MirakurunInput](../src/input/mirakurun.ts)）は HTTP ストリームをキャンセルし、受信サーバーがチューナーを解放できるようにする。ほかの利用者によるチューナーの使用状態は制御しない。
+
+### 4. 局ごとの表を復号する
+
+各トピックの `decode` がバイナリ表を読み取り、列の意味・単位・欠損値を解釈する。実行制御が取得時刻（`fetchedAt`）、TOT から得た放送時刻（`broadcastTime`）、入力種別、処理時間、重複を除いた使用モジュール一覧（`meta.modulesUsed`）を加え、[共通の応答形式](../src/core/types.ts)へまとめる。
+
+- 単一トピック指定では `topic`・`data`・`publishedAt` をトップレベルに置く。
+- 複数トピック指定では `topics` と `results[トピック名]`（`data`・`publishedAt`）を返す。
+- いずれか 1 つのトピックでも復号に失敗した場合、部分結果は成功として返さない。[出力と終了コード](../README.md#出力と終了コード)の規約は入力方式によらず共通である。
 
 ### チューナーの空きを待つ処理
 
@@ -91,11 +184,19 @@ NHK の天気デコーダー（[weather.ts](../src/stations/nhk-g-tokyo/weather.
 
 ## データの破損や誤読を防ぐ仕組み
 
+### パケットとモジュール
+
 - **TS の連続性**: PID ごとにペイロードを持つパケットの連続性カウンターを検査する。重複パケットは読み飛ばし、不連続やエラーを検出した場合はその PID のセクション組み立てをやり直す。
 - **DSM-CC の世代と長さ**: モジュール情報を伝える DII とデータを運ぶ DDB を、PID・ダウンロード ID・モジュール ID で対応付ける。DII のダウンロード ID の上位 4 ビット（データイベント ID）が変わったら、その PID の完成済み・収集中のモジュールと再試行情報を破棄し、予約容量を解放する。同じ世代の異なるダウンロード ID は併存できる。バージョンが異なるブロックや、最終ブロックの残りサイズを考慮した期待長と一致しないブロックは破棄する。
+
+### 表の行数と値の整合性
+
 - **BTB の行数**: 短い行が大量に並ぶ場合のメモリ消費を抑えるため、1 表の上限を 16,384 行とし、超過した行の配列を作る前にエラーを返す。[NHK の市区町村表](specs/nhk-g-tokyo.md)の 1,939 行や [TOKYO MX の銘柄表](specs/tokyo-mx.md)の 4 市場合計 4,286 行に対して余裕を持たせた。
 - **NHK の防災情報**: `city-keiho26.btb` の同一地域で警報・注意報の値が異なる場合や、`eq-condition.btb` の同一キーで地震・津波の条件が異なる場合は `INVALID_BTB` とする。同じ値の重複は許容する。
 - **BTB の行境界**: 両局のデコーダーはバイナリ表パーサー（[BinaryTable](../src/arib/binary-table.ts)）へ `strictRowLength: true` を渡す。宣言された行長を超える読み取りに加え、全列を読み終えても行末に余分なバイトが残る場合もエラーとする。放送側の列追加を見落としたまま古い定義で読み続ける事故を防ぐためである。
+
+### 地域・文字・スクリプト
+
 - **郵便番号の検証**: 郵便番号復号処理（[zip-code.ts](../src/arib/zip-code.ts)）は、`BinaryTable` が返す郵便番号検索用可変長フィールド（`Z:1V`）のバイト列を包含範囲と除外範囲へ復号する。[NHK の共通処理](../src/stations/nhk-g-tokyo/shared.ts)は 7 桁の番号が一致する市区町村を選ぶ。該当なしは `INVALID_POSTAL_CODE`、範囲の長さや組み合わせの異常は `INVALID_BTB` とする。
 - **外字（DRCS）の限定適用**: [文字の復号処理](../src/arib/text.ts)には、対象の局・コンポーネントに対応する置換表だけを渡す。例えば NHK の道路交通用の置換表を他局や別トピックへ適用することはない。任意の外字フォントを自動認識する仕組みは持たない。
 - **実行範囲の制限**: 放送内の BML や ECMAScript は実行しない。表の構造はリポジトリ内のスキーマで静的に定義し、受信した文字列をコマンドや指示として実行しない。
