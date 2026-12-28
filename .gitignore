@@ -1,3 +1,5 @@
+.DS_Store
+
 # Logs
 logs
 *.log
@@ -155,3 +157,18 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Broadcast captures and extracted data
+.local/
+tmp/
+samples/
+*.ts.bak
+*.m2ts
+*.ts.gz
+*.bml
+*.btb
+*.ts
+!src/**/*.ts
+!scripts/**/*.ts
+!test/**/*.ts
+!*.config.ts

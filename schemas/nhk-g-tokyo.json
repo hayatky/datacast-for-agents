@@ -1,0 +1,422 @@
+{
+  "id": "nhk-g-tokyo",
+  "name": "NHK総合・東京",
+  "defaultServiceId": 1024,
+  "networkId": 32736,
+  "acceptedServiceIds": [
+    1024,
+    1025
+  ],
+  "remoteControlKeyId": 1,
+  "topics": {
+    "news": {
+      "modules": [
+        {
+          "componentTag": 96,
+          "moduleId": 257,
+          "tables": {
+            "head.btb": "1,U:1B,S:1V,U:1B,S:1V,U:1B,S:1V,U:1B,U:1B,U:1B,S:1V,S:1V",
+            "news{n}.btb": "2,U:2B,S:2V"
+          }
+        },
+        {
+          "componentTag": 96,
+          "moduleId": 2,
+          "tables": {
+            "top-news-zenchu.btb": "1,S:1V,S:1V"
+          }
+        },
+        {
+          "componentTag": 112,
+          "moduleId": 256,
+          "tables": {
+            "config.btb": "1,S:1V,S:1V,S:1V,S:1V"
+          }
+        },
+        {
+          "componentTag": 112,
+          "moduleId": 257,
+          "tables": {
+            "localnews.btb": "2,S:2V"
+          }
+        },
+        {
+          "componentTag": 112,
+          "moduleId": 258,
+          "tables": {
+            "localnews.btb": "2,S:2V"
+          }
+        },
+        {
+          "componentTag": 112,
+          "moduleId": 259,
+          "tables": {
+            "localnews.btb": "2,S:2V"
+          }
+        },
+        {
+          "componentTag": 112,
+          "moduleId": 260,
+          "tables": {
+            "localnews.btb": "2,S:2V"
+          }
+        },
+        {
+          "componentTag": 112,
+          "moduleId": 261,
+          "tables": {
+            "localnews.btb": "2,S:2V"
+          }
+        },
+        {
+          "componentTag": 112,
+          "moduleId": 262,
+          "tables": {
+            "localnews.btb": "2,S:2V"
+          }
+        },
+        {
+          "componentTag": 112,
+          "moduleId": 263,
+          "tables": {
+            "localnews.btb": "2,S:2V"
+          }
+        }
+      ],
+      "regions": [
+        {
+          "id": "kanto",
+          "name": "首都圏ニュース",
+          "moduleId": 257
+        },
+        {
+          "id": "ibaraki",
+          "name": "茨城のニュース",
+          "moduleId": 258
+        },
+        {
+          "id": "tochigi",
+          "name": "栃木のニュース",
+          "moduleId": 259
+        },
+        {
+          "id": "gunma",
+          "name": "群馬のニュース",
+          "moduleId": 260
+        },
+        {
+          "id": "saitama",
+          "name": "埼玉のニュース",
+          "moduleId": 261
+        },
+        {
+          "id": "chiba",
+          "name": "千葉のニュース",
+          "moduleId": 262
+        },
+        {
+          "id": "kanagawa",
+          "name": "神奈川のニュース",
+          "moduleId": 263
+        }
+      ]
+    },
+    "weather": {
+      "modules": [
+        {
+          "componentTag": 96,
+          "moduleId": 513,
+          "tables": {
+            "city-yubin.btb": "1,U:3B,S:1V,S:1V,S:1V,S:1V,U:3B,U:1B,U:3B,U:3B,U:3B,U:3B,Z:1V",
+            "saibun-code2.btb": "1,U:1B,U:2B,S:1V,U:3B,S:1V,S:1V"
+          }
+        },
+        {
+          "componentTag": 96,
+          "moduleId": 514,
+          "tables": {
+            "pinpoint1h.btb": "0,U:3B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B",
+            "pinpoint1h-kousui.btb": "0,U:3B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B",
+            "pinpoint1h-wind.btb": "0,U:3B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B",
+            "pinpoint3h.btb": "0,U:3B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B",
+            "pinpoint3h-wind.btb": "0,U:3B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B",
+            "week6d.btb": "0,U:3B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B,I:1B",
+            "zenkoku-windwave.btb": "0,U:3B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B,U:1B"
+          }
+        },
+        {
+          "componentTag": 96,
+          "moduleId": 515,
+          "tables": {
+            "amedas10min3.btb": "1,U:3B,S:1V,S:1V,S:1V,S:1V,S:1V,U:1B,U:1B,U:1B,S:1V,S:1V,U:1B,U:1B,U:1B,U:2B"
+          }
+        }
+      ],
+      "windDirections": {
+        "1": "北北東", "2": "北東", "3": "東北東", "4": "東",
+        "5": "東南東", "6": "南東", "7": "南南東", "8": "南",
+        "9": "南南西", "10": "南西", "11": "西南西", "12": "西",
+        "13": "西北西", "14": "北西", "15": "北北西", "16": "北"
+      },
+      "windStrengths": { "0": "～10m/s", "4": "10m/s～", "5": "15m/s～" },
+      "weekdays": ["日", "月", "火", "水", "木", "金", "土"],
+      "holidayLabels": { "0": "通常表示", "1": "日曜・祝日表示" },
+      "weatherCodes": {
+        "9": "晴れ（夜間）",
+        "10": "晴れ",
+        "20": "曇り",
+        "30": "雨",
+        "38": "暴風雨",
+        "39": "雨強まる",
+        "40": "雪",
+        "43": "雨または雪",
+        "48": "暴風雪",
+        "49": "雪強まる",
+        "255": null
+      },
+      "weekly": {
+        "hundreds": {
+          "1": "のち",
+          "2": "時々"
+        },
+        "tensAndOnes": {
+          "1": 10,
+          "2": 20,
+          "3": 30,
+          "4": 40
+        }
+      },
+      "amedasMissing": {
+        "S:1V": ["9998", "9999"],
+        "U:1B": [254, 255],
+        "U:2B": [9998, 9999]
+      }
+    },
+    "disaster": {
+      "modules": [
+        {
+          "componentTag": 96,
+          "moduleId": 513,
+          "tables": {
+            "city-yubin.btb": "1,U:3B,S:1V,S:1V,S:1V,S:1V,U:3B,U:1B,U:3B,U:3B,U:3B,U:3B,Z:1V"
+          }
+        },
+        {
+          "componentTag": 96,
+          "moduleId": 514,
+          "tables": {
+            "city-keiho26.btb": "0,U:3B,U:6b,U:6b,U:6b,U:6b,U:6b,U:6b,U:6b,U:6b,U:6b,U:6b,U:6b,U:6b,U:6b,U:6b,U:6b,U:6b",
+            "warn-east26.btb": "1,U:1B,U:1B,U:2B,U:3B,U:1B,S:1V",
+            "warn-central26.btb": "1,U:1B,U:1B,U:2B,U:3B,U:1B,S:1V",
+            "warn-west26.btb": "1,U:1B,U:1B,U:2B,U:3B,U:1B,S:1V"
+          }
+        },
+        {
+          "componentTag": 96,
+          "moduleId": 1537,
+          "tables": {
+            "eq-condition.btb": "1,S:1V,S:1V",
+            "eq-ippo.btb": "1,S:1V"
+          }
+        },
+        {
+          "componentTag": 96,
+          "moduleId": 1538,
+          "tables": {
+            "eq-history.btb": "1,S:1V",
+            "eq-shindo.btb": "1,U:1B,S:1V,U:1B,S:1V",
+            "eq-shindo-max.btb": "1,U:1B,S:1V,U:1B,S:1V"
+          }
+        },
+        {
+          "componentTag": 96,
+          "moduleId": 1540,
+          "tables": {
+            "tu-yoho.btb": "1,I:1B,S:1V"
+          }
+        },
+        {
+          "componentTag": 96,
+          "moduleId": 1543,
+          "tables": {
+            "volcano-info2.btb": "2,U:2B,U:1B,U:1B,S:1V,S:1V,S:1V,S:1V,S:2V"
+          }
+        },
+        {
+          "componentTag": 112,
+          "moduleId": 2098,
+          "tables": {
+            "dhinan.btb": "2,U:2B,U:1B,U:1B,S:2V,S:1V,S:1V,S:13B,U:1B",
+            "dss.btb": "1,U:2B,U:1B,S:1V,S:1V,S:1V,S:1V,S:13B,U:1B"
+          }
+        },
+        {
+          "componentTag": 112,
+          "moduleId": 2103,
+          "tables": {
+            "dhinan.btb": "2,U:2B,U:1B,U:1B,S:2V,S:1V,S:1V,S:13B,U:1B",
+            "dss.btb": "1,U:2B,U:1B,S:1V,S:1V,S:1V,S:1V,S:13B,U:1B"
+          }
+        },
+        {
+          "componentTag": 112,
+          "moduleId": 2104,
+          "tables": {
+            "dhinan.btb": "2,U:2B,U:1B,U:1B,S:2V,S:1V,S:1V,S:13B,U:1B",
+            "dss.btb": "1,U:2B,U:1B,S:1V,S:1V,S:1V,S:1V,S:13B,U:1B"
+          }
+        },
+        {
+          "componentTag": 112,
+          "moduleId": 2105,
+          "tables": {
+            "dhinan.btb": "2,U:2B,U:1B,U:1B,S:2V,S:1V,S:1V,S:13B,U:1B",
+            "dss.btb": "1,U:2B,U:1B,S:1V,S:1V,S:1V,S:1V,S:13B,U:1B"
+          }
+        }
+      ],
+      "warningTypes": [
+        "大雨",
+        "土砂災害",
+        "高潮",
+        "暴風雪",
+        "暴風",
+        "大雪",
+        "波浪",
+        "雷",
+        "融雪",
+        "濃霧",
+        "乾燥",
+        "なだれ",
+        "低温",
+        "霜",
+        "着氷",
+        "着雪"
+      ],
+      "advisoryTypes": [
+        "大雨",
+        "土砂災害",
+        "高潮",
+        "風雪",
+        "強風",
+        "大雪",
+        "波浪",
+        "雷",
+        "融雪",
+        "濃霧",
+        "乾燥",
+        "なだれ",
+        "低温",
+        "霜",
+        "着氷",
+        "着雪"
+      ],
+      "warningLevels": {
+        "0": "表示なし",
+        "20": "注意報",
+        "21": "レベル2注意報",
+        "30": "警報",
+        "31": "レベル3警報",
+        "41": "レベル4危険警報",
+        "50": "特別警報",
+        "51": "レベル5特別警報"
+      },
+      "shindo": {
+        "10": "1",
+        "20": "2",
+        "30": "3",
+        "40": "4",
+        "50": "5弱",
+        "55": "5強",
+        "60": "6弱",
+        "65": "6強",
+        "70": "7"
+      },
+      "tsunamiLevels": {
+        "0": "津波警報・注意報解除",
+        "1": "津波注意報",
+        "2": "津波警報",
+        "3": "大津波警報",
+        "4": "津波警報解除",
+        "5": "津波注意報解除"
+      },
+      "evacuationTypes": {
+        "1": "高齢者等避難",
+        "3": "避難指示",
+        "4": "警戒区域",
+        "5": "緊急安全確保"
+      }
+    },
+    "traffic": {
+      "modules": [
+        {
+          "componentTag": 113,
+          "moduleId": 1024,
+          "tables": {
+            "d-routename.btb": "1,U:1B,U:1B,U:1B,S:1V",
+            "d-defroute.btb": "1,U:1B,S:1V,U:1B,S:1V"
+          }
+        },
+        {
+          "componentTag": 113,
+          "moduleId": 1025,
+          "tables": {
+            "d-alert.btb": "1,U:1B,S:1V",
+            "d-info.btb": "1,S:1V",
+            "d-relatedinfo.btb": "2,S:2V"
+          }
+        },
+        {
+          "componentTag": 113,
+          "moduleId": 1026,
+          "tables": {
+            "d-kiseiyotei.btb": "1,S:1V",
+            "d-overview.btb": "1,S:1V",
+            "d-time.btb": "1,S:1V"
+          }
+        },
+        {
+          "componentTag": 113,
+          "moduleId": 1027,
+          "tables": {
+            "d-routeinfo.btb": "1,U:1B,U:1B,U:1B,U:1B,S:1V"
+          }
+        },
+        {
+          "componentTag": 96,
+          "moduleId": 1024,
+          "tables": {
+            "d-jyutaiyosoku.btb": "1,U:1B,S:2B,U:1B,U:1B,U:1B,U:1B,S:1V,U:1B,S:1V,U:1B,S:1V,U:1B,S:1V,S:1V",
+            "d-yosokumenu.btb": "1,U:1B,S:1V"
+          }
+        }
+      ],
+      "directions": [
+        "内回り",
+        "外回り",
+        "上り",
+        "下り",
+        "東行き",
+        "西行き",
+        "南行き",
+        "北行き"
+      ],
+      "noInfo": {
+        "0": "text",
+        "1": "no_restrictions",
+        "2": "no_congestion",
+        "3": "blank"
+      },
+      "drcs": {
+        "componentTags": [
+          113,
+          96
+        ],
+        "codes": {
+          "0xF7A1": "トン",
+          "0xF7A2": "ネル"
+        }
+      }
+    }
+  }
+}

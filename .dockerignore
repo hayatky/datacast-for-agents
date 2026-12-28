@@ -1,0 +1,13 @@
+# Only send build inputs. Excludes .git, node_modules, dist, test, docs,
+# skills, .github, .local, samples, logs and local configuration.
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.build.json
+!src/
+!src/**/*.ts
+!schemas/
+!schemas/**/*.json
+!LICENSE
+!THIRD_PARTY_NOTICES.md

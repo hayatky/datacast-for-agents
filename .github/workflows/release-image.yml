@@ -1,0 +1,169 @@
+name: Publish Docker image and Agent Skill
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Keep the release check, image push and asset publication together for each tag.
+concurrency: release-image-${{ github.event_name == 'push' && github.ref_type == 'tag' && github.ref || github.run_id }}
+
+jobs:
+  verify:
+    # Manual runs are for branches only. Tag metadata would also publish moving aliases.
+    if: (github.event_name == 'push' && !github.event.deleted) || (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validate release tag and package before publishing
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        run: |
+          python3 scripts/package-skill.py "$GITHUB_REF_NAME" "$RUNNER_TEMP/skill"
+          # A prerelease may test the intended stable CLI version.
+          version=${GITHUB_REF_NAME#v}
+          if ! jq -e --arg tag "$version" --arg base "${version%%-*}" \
+            '.version == $tag or .version == $base' package.json > /dev/null; then
+            echo "::error::CLI version in package.json does not match $GITHUB_REF_NAME"
+            exit 1
+          fi
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+
+  check-release:
+    needs: verify
+    if: github.ref_type == 'tag'
+    # Listing drafts requires push access. No repository code runs in this job.
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    outputs:
+      state: ${{ steps.lookup.outputs.state }}
+      attempt: ${{ github.run_attempt }}
+    steps:
+      - name: Check release state
+        id: lookup
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          # Only a successful, complete listing can establish absence.
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -er --arg tag "$GITHUB_REF_NAME" '
+              if type != "array" or length == 0 or any(.[]; type != "array")
+              then error("Invalid release listing") else . end |
+              [.[][] | select(.tag_name == $tag) | .draft] |
+              if . == [] then "state=missing"
+              elif . == [false] then "state=published"
+              else error("Review the existing draft or ambiguous release before retrying")
+              end' >> "$GITHUB_OUTPUT"
+          # For an interrupted upload, verify the image and all assets before
+          # publishing the draft manually, then rerun all jobs to compare assets.
+
+  build-and-push:
+    needs: [verify, check-release]
+    if: >-
+      !cancelled() && needs.verify.result == 'success' &&
+      (github.ref_type == 'branch' ||
+       (needs.check-release.result == 'success' && needs.check-release.outputs.state == 'missing'))
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-latest
+    steps:
+      # A single-job rerun can reuse an earlier "missing" result.
+      - name: Require a fresh release check before pushing a tag
+        if: github.ref_type == 'tag' && needs.check-release.outputs.attempt != github.run_attempt
+        run: |
+          echo "::error::Re-run all jobs to refresh the release state before publishing."
+          exit 1
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@v6
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository }}
+          flavor: latest=auto
+          labels: |
+            org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.description=Extract Japanese digital TV datacast topics as JSON from MPEG-TS or Mirakurun streams
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
+            type=raw,value=edge,enable=${{ github.ref == 'refs/heads/main' }}
+            type=sha,enable=${{ github.event_name == 'workflow_dispatch' }}
+      - name: Check that the image used by the skill will be published
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=$GITHUB_REF&per_page=1" --jq '.[0].sha')" = "$GITHUB_SHA"
+          grep -Fx "ghcr.io/hayatky/datacast-for-agents:${GITHUB_REF_NAME#v}" <<< "$IMAGE_TAGS"
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  release:
+    needs: [check-release, build-and-push]
+    if: >-
+      !cancelled() && needs.check-release.result == 'success' &&
+      (needs.build-and-push.result == 'success' ||
+       (needs.build-and-push.result == 'skipped' && needs.check-release.outputs.state == 'published'))
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 scripts/package-skill.py "$GITHUB_REF_NAME" "$RUNNER_TEMP/skill"
+      - name: Publish release or verify existing assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          STATE: ${{ needs.check-release.outputs.state }}
+          BUILD_RESULT: ${{ needs.build-and-push.result }}
+        shell: bash
+        run: |
+          tag=$GITHUB_REF_NAME
+          test "$(gh api "repos/$GH_REPO/commits?sha=$GITHUB_REF&per_page=1" --jq '.[0].sha')" = "$GITHUB_SHA"
+          cd "$RUNNER_TEMP/skill"
+          assets=(datacast-for-agents.skill datacast-for-agents.zip SHA256SUMS)
+          if [[ $STATE == published ]]; then
+            for asset in "${assets[@]}"; do
+              gh release download "$tag" --pattern "$asset" --dir ../published
+              cmp "$asset" "../published/$asset"
+            done
+          else
+            [[ $STATE == missing && $BUILD_RESULT == success ]]
+            flags=(--verify-tag --generate-notes)
+            if [[ $tag == *-* ]]; then flags+=(--prerelease --latest=false); fi
+            gh release create "$tag" "${flags[@]}" "${assets[@]}"
+          fi

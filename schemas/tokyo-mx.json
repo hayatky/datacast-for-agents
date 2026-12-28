@@ -1,0 +1,135 @@
+{
+  "id": "tokyo-mx",
+  "name": "TOKYO MX",
+  "defaultServiceId": 23608,
+  "networkId": 32391,
+  "acceptedServiceIds": [
+    23608,
+    23609,
+    23610
+  ],
+  "remoteControlKeyId": 9,
+  "topics": {
+    "stocks": {
+      "modules": [
+        {
+          "componentTag": 80,
+          "moduleId": 4097,
+          "tables": {
+            "12seg-kobetsu-kabuka-p.btb": "1,S:1V,S:1V,U:1B,S:1V,S:1V,S:1V,S:1V,S:1V,S:1V,S:1V",
+            "12seg-gyoushu-p.btb": "1,S:1V,S:1V,S:1V",
+            "12seg-kobetsu-kabuka-s.btb": "1,S:1V,S:1V,U:1B,S:1V,S:1V,S:1V,S:1V,S:1V,S:1V,S:1V",
+            "12seg-gyoushu-s.btb": "1,S:1V,S:1V,S:1V",
+            "12seg-kobetsu-kabuka-g.btb": "1,S:1V,S:1V,U:1B,S:1V,S:1V,S:1V,S:1V,S:1V,S:1V,S:1V",
+            "12seg-gyoushu-g.btb": "1,S:1V,S:1V,S:1V",
+            "12seg-kobetsu-kabuka-e.btb": "1,S:1V,S:1V,U:1B,S:1V,S:1V,S:1V,S:1V,S:1V,S:1V,S:1V",
+            "12seg-gyoushu-e.btb": "1,S:1V,S:1V,S:1V"
+          }
+        }
+      ],
+      "segments": {
+        "7": {
+          "id": "prime",
+          "name": "プライム",
+          "suffix": "p"
+        },
+        "8": {
+          "id": "standard",
+          "name": "スタンダード",
+          "suffix": "s"
+        },
+        "9": {
+          "id": "growth",
+          "name": "グロース",
+          "suffix": "g"
+        },
+        "10": {
+          "id": "etf_reit",
+          "name": "上場投信",
+          "suffix": "e"
+        }
+      }
+    },
+    "indices": {
+      "modules": [
+        {
+          "componentTag": 80,
+          "moduleId": 4096,
+          "tables": {
+            "12seg-shisuu.btb": "1,S:1V,S:1V,S:1V"
+          }
+        }
+      ],
+      "rows": [
+        "nikkei225",
+        "topix",
+        "nikkei225_futures"
+      ]
+    },
+    "fx": {
+      "modules": [
+        {
+          "componentTag": 80,
+          "moduleId": 4096,
+          "tables": {
+            "12seg-kawase.btb": "1,S:1V,S:1V,S:1V"
+          }
+        }
+      ],
+      "rows": [
+        "USD/JPY",
+        "EUR/JPY"
+      ]
+    },
+    "rankings": {
+      "modules": [
+        {
+          "componentTag": 80,
+          "moduleId": 4097,
+          "tables": {
+            "12seg-baibaidaka-ranking.btb": "1,U:1B,S:1V,S:1V,S:1V,S:1V,S:1V,S:1V",
+            "12seg-baibaidaikin-ranking.btb": "1,U:1B,S:1V,S:1V,S:1V,S:1V,S:1V,S:1V",
+            "12seg-neagariritsu-ranking.btb": "1,U:1B,S:1V,S:1V,S:1V,S:1V,S:1V,S:1V",
+            "12seg-nesagariritsu-ranking.btb": "1,U:1B,S:1V,S:1V,S:1V,S:1V,S:1V,S:1V",
+            "12seg-tourakuritsu.btb": "1,U:1B,S:1V,S:1V,S:1V,S:1V,S:1V"
+          }
+        }
+      ],
+      "rankings": {
+        "12seg-baibaidaka-ranking.btb": {
+          "id": "volume",
+          "unit": "shares"
+        },
+        "12seg-baibaidaikin-ranking.btb": {
+          "id": "value",
+          "unit": "yen"
+        },
+        "12seg-neagariritsu-ranking.btb": {
+          "id": "gainers",
+          "unit": "percent"
+        },
+        "12seg-nesagariritsu-ranking.btb": {
+          "id": "losers",
+          "unit": "percent"
+        },
+        "12seg-tourakuritsu.btb": {
+          "id": "sectors",
+          "unit": "percent",
+          "sectorCount": 33
+        }
+      }
+    },
+    "news": {
+      "modules": [
+        {
+          "componentTag": 96,
+          "moduleId": 3,
+          "tables": {
+            "mxt-news.btb": "2,S:1V"
+          }
+        }
+      ],
+      "provider": "Kyodo News"
+    }
+  }
+}
