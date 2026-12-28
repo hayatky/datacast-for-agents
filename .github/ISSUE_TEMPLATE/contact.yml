@@ -1,0 +1,13 @@
+name: お問い合わせ
+description: 使い方の質問や機能の要望などをお寄せください。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issue は公開されます。** 個人情報、機密情報、放送内容、受信結果は記載・添付しないでください。
+  - type: textarea
+    id: message
+    attributes:
+      label: お問い合わせ内容
+    validations:
+      required: true

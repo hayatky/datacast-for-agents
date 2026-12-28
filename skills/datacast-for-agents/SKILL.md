@@ -1,11 +1,13 @@
 ---
 name: datacast-for-agents
 description: >-
-  日本の地デジのデータ放送から、NHK総合・東京の全国・地域ニュース、天気予報、地震・警報・避難情報、道路交通情報や、TOKYO MXの東証個別株、日経平均・TOPIX、為替、銘柄・業種ランキング、共同通信ニュースを取得するときに使う。Docker または Node.js で都度実行し、Webスクレイピングや外部の情報配信APIは不要。
-  Use the CLI via Docker or Node.js to retrieve Japanese news, weather forecasts, disaster alerts, earthquakes, warnings, road traffic, TSE stock prices, Nikkei 225 and TOPIX indices, FX rates, stock and sector rankings, and Kyodo headlines directly from Japanese digital TV data broadcasts without web scraping or external data APIs.
+  手元の受信設備や録画から日本の地上デジタル放送を読み取るスキル。データ放送の技術研究や個人の情報活用に使う。NHK総合・東京の全国・地域ニュース、天気、地震・警報・避難情報、道路交通情報と、TOKYO MX の個別株、日経平均・TOPIX、為替、ランキング、共同通信の見出しに対応。
+  Read Japanese TV data broadcasts from a local tuner server or recording for technical research and personal use. Supports NHK General Tokyo news, weather, disaster alerts and road traffic, plus TOKYO MX stock prices, Nikkei 225, TOPIX, FX rates, rankings and Kyodo headlines.
 ---
 
 # データ放送から情報を取得する
+
+正当に利用できる設備と録画を使う。放送内容には MIT ライセンスは適用されない。転載・再配信・商用利用・外部 AI への送信の前に権利や利用条件を確認し、必要な許諾がなければ行わない。実行結果が自動で外部に送られる環境では、取得前に送信範囲を確認し、不要な本文やデータを送らない。
 
 Docker または Node.js と、次のいずれかの入力を用意する。
 
@@ -18,13 +20,15 @@ Docker または Node.js と、次のいずれかの入力を用意する。
 
 同じ局の情報は `fetch <station> <topic[,topic...]>` でまとめて取得する。トピック名は空白を入れずカンマで区切る。各オプションは対応する全トピックに適用される。NHK の全国ニュース（既定の `--scope national`）は `--region` を無視する。`news,weather --region 13101` では天気だけに地域指定が適用される。`--scope local` または `all` で地域ニュースと天気・防災情報をまとめて取得する場合、共通の地域指定が使えなければ別々に実行する。`--timeout 60` は接続から全トピックの収集までの期限を秒で指定する。
 
-- NHK の本文付きニュースは既定で10件。`totalAvailable` と `truncated` を確認し、全件が必要なら `--all` を使う。`--scope all` は全国と地域の両方を選ぶ。`--headlines-only` では既定の10件制限がなく、全国のみなら主要見出しを返す。
+- ニュースの概要を尋ねられたら、まず NHK は `--headlines-only --limit 5`、TOKYO MX は `--limit 5` などで見出しを確認する。件数は依頼に合わせる。TOKYO MX は共同通信の見出しのみで、本文を推測しない。
+- NHK の本文が必要なら `--headlines-only` を外し、`--scope`、地域記事の `--region`、先頭からの件数を指定する `--limit` で範囲を絞る。全国の主要見出しと本文付き記事は別の表なので、タイトルを照合する。記事 ID で単独取得はできない。回答では出典を示し、必要な内容を自分の言葉で要約する。
+- 個別株は `--code`、`--market`、`--query` で対象を絞る。ニュース全体や市場全体の分析に全件が必要なら、NHK の `news` と TOKYO MX の `stocks` では `--all` を使える。明示した `--limit` や絞り込みは残る。NHK の `--scope all` は全国と地域の両方を選ぶ指定で、本文付きの既定上限（10 件）は変わらない。
 - `--limit` は1以上の整数。TOKYO MX の市況で元の文字列も必要なら `--include-raw` を付ける。
 
 |目的|station|topic|指定例|
 |---|---|---|---|
 |全国の主要見出し|nhk-g-tokyo|news|`--scope national --headlines-only --limit 5`|
-|地域ニュースの本文|nhk-g-tokyo|news|`--scope local --region kanto`|
+|地域ニュースの本文|nhk-g-tokyo|news|`--scope local --region kanto --limit 2`|
 |予報・アメダス|nhk-g-tokyo|weather|`--postal-code 100-0001`|
 |気象警報・地震・津波・火山・避難|nhk-g-tokyo|disaster|`--postal-code 100-0001 --include-inactive`（地域指定は気象警報・注意報のみ）|
 |道路の規制・渋滞予測|nhk-g-tokyo|traffic|`--route 東名 --include-forecast`|
@@ -57,7 +61,7 @@ scripts/datacast.sh fetch nhk-g-tokyo weather,disaster --all-regions
 scripts/datacast.sh stations
 scripts/datacast.sh fetch tokyo-mx indices,fx
 scripts/datacast.sh fetch tokyo-mx stocks,rankings --limit 3
-scripts/datacast.sh fetch nhk-g-tokyo news,weather --limit 3
+scripts/datacast.sh fetch nhk-g-tokyo news,weather --headlines-only --limit 3
 scripts/datacast.sh fetch nhk-g-tokyo weather,disaster --postal-code 100-0001
 scripts/datacast.sh fetch nhk-g-tokyo weather --no-config --postal-code 060-0001 --ts ./NHK.ts
 scripts/datacast.sh fetch tokyo-mx stocks --code 00X1,00002 --ts "./MX 1.ts"
@@ -69,7 +73,7 @@ Docker を直接使う場合は設定ファイルを自分でマウントする�
 image=${DATACAST_IMAGE:-ghcr.io/hayatky/datacast-for-agents:latest}
 docker run --rm -e DATACAST_MIRAKURUN_URL "$image" fetch tokyo-mx indices
 docker run --rm -v "$PWD/NHK.ts:/input/stream.ts:ro" "$image" \
-  fetch nhk-g-tokyo news --ts /input/stream.ts --limit 3
+  fetch nhk-g-tokyo news --headlines-only --ts /input/stream.ts --limit 3
 ```
 
 ## 終了コードを確認する
@@ -85,6 +89,9 @@ docker run --rm -v "$PWD/NHK.ts:/input/stream.ts:ro" "$image" \
 
 ## 回答の前に確認する
 
+防災や投資の判断に関わる回答では、自治体・気象庁や取引所などの最新の公式情報も確認するよう案内する。
+
+- NHK のニュースと TOKYO MX の個別株では `truncated` を確認し、結果が一部ならその旨を伝える。
 - 単一トピックでは `data` と `publishedAt`、複数では `topics` の各名前に対応する `results[名前].data` と `results[名前].publishedAt` を読む。
 - 局名を示し、CLI の取得時刻 `fetchedAt`、放送時刻 `broadcastTime`、発表時刻 `publishedAt`、市況の基準時刻 `asOf` を区別する。欠損値をゼロや現在時刻で補わない。
 - NHK の `weather` では `publishedAt` は null。発表日時は `hourlyIssued.at`、`threeHourlyIssued.at`、`weeklyIssued.at`、`windWave.at`、予報対象は `hourly[].time`、`threeHourly[].time`、`weekly[].date` で確認する。放送時刻（TOT）の受信前に収集が終わると `broadcastTime` とこれらの日時は null。録画の `fetchedAt` は再生処理を行った時刻なので、予報の日付をそこから推測しない。

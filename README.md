@@ -1,6 +1,10 @@
 # datacast-for-agents
 
-**NHK総合・東京と TOKYO MX のデータ放送から、ニュース・天気・株価などを JSON で取得できます。**
+datacast-for-agents は、手元の受信設備や録画から日本のデータ放送を読み取るオープンソースツールです。データ放送の技術研究や、個人で放送情報を活用するために開発しています。
+
+NHK総合・東京のニュース・天気・防災・道路交通情報と、TOKYO MX の市況・共同通信の見出しに対応しています。CLI は結果を JSON で返し、AI エージェントからも利用できます。
+
+[利用上の注意](#利用上の制約とライセンス)　·　[お問い合わせ](#お問い合わせ)
 
 ![Mirakurun・mirakc または録画 TS から必要なデータを収集し、局別の定義で復号して JSON を標準出力に返す。](docs/images/overview.webp)
 
@@ -20,7 +24,7 @@ docker run --rm ghcr.io/hayatky/datacast-for-agents:latest stations --pretty
 
 | 手元にあるもの | 次に試すこと |
 | --- | --- |
-| Mirakurun / mirakc | [NHK のニュースと天気をまとめて取得する](#docker-で受信する) |
+| Mirakurun / mirakc | [NHK のニュース見出しと天気をまとめて取得する](#docker-で受信する) |
 | 録画した TS ファイル | [TOKYO MX の株価指数と為替を読み取る](#docker-で録画ファイルを読む) |
 | コマンドを実行できる AI エージェント | [自然な言葉で取得を依頼する](#ai-エージェントで使う) |
 | Node.js 24 以上と npm | [ソースからビルドする](#nodejs-で開発実行する) |
@@ -35,11 +39,11 @@ export DATACAST_MIRAKURUN_URL=http://mirakurun.example:40772
 docker run --rm -e DATACAST_MIRAKURUN_URL "$IMAGE" services --pretty
 ```
 
-**2. 同じターミナルで情報を取得します。** 一覧の `matchedStationId` が `nhk-g-tokyo` なら、次の例でニュース（最大 3 件）と天気予報をまとめて取得できます。
+**2. 同じターミナルで情報を取得します。** 一覧の `matchedStationId` が `nhk-g-tokyo` なら、次の例でニュースの見出し（最大 3 件）と天気予報をまとめて取得できます。
 
 ```sh
 docker run --rm -e DATACAST_MIRAKURUN_URL "$IMAGE" \
-  fetch nhk-g-tokyo news,weather --limit 3 --pretty
+  fetch nhk-g-tokyo news,weather --headlines-only --limit 3 --pretty
 ```
 
 `matchedStationId` が `null` のサービスは対象外です。[対応局とトピック](#対応局とトピック)から、受信できる局に合わせて選んでください。
@@ -353,7 +357,7 @@ GHCR への公開前にタグと `package.json` の `version` を照合し、条
 
 ## 設計と放送仕様
 
-情報源は放送波です。Web スクレイピングや外部のニュース・気象・市況 API は使いません。専用の常駐プロセス、データベース、MCP サーバーも不要です。
+CLI は放送波に含まれる表を局別の定義に従って読み取ります。放送内の BML やスクリプトは実行しません。
 
 - [全体構成図と各コンポーネントの役割](docs/architecture.md)
 - [図解：株価指数と為替を 1 回の受信で取得する仕組み](docs/architecture.md#収集から出力まで)
@@ -363,6 +367,18 @@ GHCR への公開前にタグと `package.json` の `version` を照合し、条
 
 ## 利用上の制約とライセンス
 
-正当に受信・利用できる放送と録画だけを対象にしてください。BML や放送内のスクリプトは実行しません。放送内容はソフトウェアのライセンス対象外です。録画、実際の見出し・本文、抽出結果などをリポジトリに含めず、テストや不具合報告には合成データを使ってください。
+本ツールは NHK や TOKYO MX が提供する公式ツールではありません。
+
+- 正当に利用できる受信設備と録画を使ってください。
+- **放送内容に本ソフトウェアの MIT ライセンスは適用されません。** 転載、再配信、商用利用、外部 AI サービスへの送信の前に、権利や利用条件を確認し、必要に応じて許諾を得てください。エージェントの設定によっては、CLI の出力が外部に送信されます。
+- 防災や投資の判断には、自治体・気象庁や取引所などが発表する最新の公式情報を確認してください。
+
+テストや不具合報告には合成データを使い、録画、実際の見出し・本文、抽出結果は掲載しないでください。
 
 自作コードには [MIT License](LICENSE) を適用します。`@danything/arib`（MPL-2.0）、`smol-toml`（BSD-3-Clause）、`otya128/web-bml` 由来のコード（MIT）の出典、ソースの入手方法、ライセンスは [第三者ライセンス表記](THIRD_PARTY_NOTICES.md) を参照してください。
+
+## お問い合わせ
+
+ご質問やご要望は [GitHub Issues](https://github.com/hayatky/datacast-for-agents/issues/new/choose) からお寄せください。不具合の報告や新しい放送局への対応依頼には、それぞれの専用フォームをお使いください。それ以外は「お問い合わせ」を選んでください。
+
+Issue は公開されます。個人情報、機密情報、放送内容、受信結果は記載・添付しないでください。

@@ -2,6 +2,13 @@
 
 以下はコンテナのイメージ名、`scripts/datacast.sh` または `node dist/cli/index.js` の後ろに渡す引数。成功時は標準出力に JSON を1件出力する。以下のフィールド一覧では `?` は省略可能、`[]` は配列を表す。
 
+## 取得範囲を選ぶ例
+
+- 全国の主要見出しを最大 5 件読む場合は `fetch nhk-g-tokyo news --headlines-only --limit 5`。地域の記事を本文付きで先頭から 2 件まで読む場合は `fetch nhk-g-tokyo news --scope local --region kanto --limit 2`。
+- 銘柄を指定する場合は `fetch tokyo-mx stocks --code 00X1`（架空のコード）。全体の分析には下記の各トピックの `--all` や絞り込み条件を確認する。
+
+件数や銘柄の指定は CLI の出力を絞る。放送内容の転載・再配信・商用利用や外部 AI への送信については、事前に権利や利用条件を確認する。
+
 ## コマンドと共通オプション
 
 - `stations` は入力不要。配列の各要素に `id, name, defaultServiceId, acceptedServiceIds[], networkId, remoteControlKeyId, topics[]` がある。各トピックは `id, description, options[], defaultTimeoutMs` を持つ。待ち時間はここではミリ秒。
